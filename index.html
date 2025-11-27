@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDV Assignment 5: Integrated Visualization Portfolio</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #007bff;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #333;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 20px 0;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .overview {
+            padding: 20px;
+            border-left: 5px solid #007bff;
+            background-color: #e9f5ff;
+            margin-bottom: 30px;
+        }
+
+        #psi-table-container {
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+        #psi-readings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1);
+            background-color: white;
+        }
+        #psi-readings-table th, #psi-readings-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        #psi-readings-table th {
+            background-color: #007bff;
+            color: white;
+            position: sticky;
+            top: 0; 
+        }
+        #psi-readings-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .loading {
+            text-align: center;
+            font-size: 1.2em;
+            color: #6c757d;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        #svg-table-container table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0 auto;
+        }
+        #svg-table-container th, #svg-table-container td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        #svg-table-container th {
+            background-color: #f8f8f8;
+            font-weight: bold;
+            color: #555;
+        }
+        #svg-table-container svg {
+            width: 100px;
+            height: 100px;
+            display: inline-block;
+        }
+        .flip-horizontal {
+            transform: scaleX(-1);
+        }
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+        .squish-vertical {
+            transform: scaleY(0.5);
+        }
+        .grayscale {
+            filter: grayscale(100%);
+        }
+
+        .chart-section {
+            background-color: white;
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin: 20px 0;
+            width: 100%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .chart1-container {
+            padding: 10px;
+            width: 100%;
+            overflow-x: auto;
+        }
+        .vector-label {
+            font-size: 1.2em;
+            font-style: italic;
+        }
+        .chart3-svg {
+            width: 500px;
+            height: 500px;
+            max-width: 100%;
+        }
+        .chart3-label-text {
+            font-size: 10px;
+            font-style: italic;
+        }
+        .chart5-plots {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .chart5-plots svg {
+            max-width: 100%;
+            height: auto;
+        }
+        .chart5-axis-label {
+            font-size: 14px;
+            font-style: italic;
+            fill: black;
+        }
+        .chart5-tick-label {
+            font-size: 12px;
+            fill: black;
+        }
+        .chart5-p-label {
+            font-size: 14px;
+            fill: #4c004c;
+            font-style: italic;
+        }
+        .chart7-area-label {
+            font-size: 20px;
+            font-weight: bold;
+            fill: black;
+            text-anchor: middle;
+        }
+        .chart7-category-label {
+            font-size: 18px;
+            font-weight: normal;
+            fill: black;
+            text-anchor: middle;
+        }
+        .chart9-svg {
+            width: 400px;
+            height: 600px;
+            max-width: 100%;
+        }
+        
+        .chart1-container polyline {
+            transition: stroke-width 0.3s, stroke 0.3s;
+        }
+        .chart1-container polyline:hover {
+            stroke: red !important;
+            stroke-width: 3 !important;
+            cursor: pointer;
+        }
+        .hover-trigger {
+            cursor: pointer;
+        }
+        .hover-target {
+            transition: stroke-width 0.3s, stroke 0.3s;
+        }
+        .hover-highlight {
+            stroke: gold !important;
+            stroke-width: 3 !important;
+        }
+        .rect-hover-target {
+            transition: fill-opacity 0.3s;
+            cursor: pointer;
+        }
+        .rect-hover-target:hover {
+            fill-opacity: 0.5 !important;
+        }
+        .path-hover-target {
+            transition: stroke-width 0.3s;
+            cursor: pointer;
+        }
+        .path-hover-target:hover {
+            stroke-width: 5 !important;
+        }
+        .venn-circle {
+            transition: stroke 0.3s, stroke-width 0.3s;
+            stroke: none; 
+            cursor: pointer;
+        }
+        .venn-circle:hover {
+            stroke: black;
+            stroke-width: 5;
+        }
+        .venn-trigger {
+            cursor: pointer;
+        }
+        .highlight-circle {
+            stroke: black !important;
+            stroke-width: 5 !important;
+        }
+        .bar-solid, .bar-dashed {
+            transition: stroke-width 0.3s;
+            cursor: pointer;
+        }
+        .value-label {
+            fill: black;
+        }
+        .label-solid, .label-dashed {
+            transition: fill 0.3s;
+        }
+        .bar-solid:hover {
+            stroke-width: 4 !important;
+            stroke: black !important;
+        }
+        .bar-solid:hover + .label-solid { 
+            fill: #cc3333;
+            font-weight: bold;
+        }
+        .bar-dashed:hover {
+            stroke-width: 4 !important;
+            stroke: black !important;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .tooltip {
+            position: absolute;
+            text-align: left;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border: 0px;
+            border-radius: 4px;
+            pointer-events: none;
+            font-size: 12px;
+            line-height: 1.4;
+            opacity: 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .axis text {
+            font-size: 10px;
+        }
+        .chart-title {
+            font-size: 16px;
+            font-weight: bold;
+            text-anchor: middle;
+        }
+        select {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        #d3-chart-area svg {
+            width: 100%;
+            height: 550px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>IDV Assignment 5: Integrated Visualization Portfolio</h1>
+
+    <div class="content-container overview">
+        <h2>✅ Assignment 5 Overview & Analysis</h2>
+        <p>Welcome to my final assignment, which integrates four separate projects (Assignment 1 through Assignment 4) into a single, cohesive, and responsive web page.</p>
+        <p><strong>This page contains:</strong></p>
+        <ul>
+            <li>A1 (Data Table): An API-driven real-time data table displaying Singapore PSI readings.</li>
+            <li>A2 (SVG): A demonstration of basic SVG transformations using CSS `transform` properties.</li>
+            <li>A3 (Interactive Chart): Multiple static charts featuring SVG interaction effects like hovers and highlights.</li>
+            <li>A4 (D3 Chart): A complex grouped bar chart using the D3.js library, featuring dataset filtering and animated transitions.</li>
+        </ul>
+        <p><strong>Integration Challenges and Solutions:</strong></p>
+        <ul>
+            <li>The most challenging part was integrating A4 (D3 Chart), as it relies on specific D3 internal layout calculations and can easily conflict with external CSS, particularly with its absolute-positioned tooltips.</li>
+            <li>To solve style conflicts and ensure a consistent layout, I implemented a generic `.content-container` style applied to all modules, unifying the background, padding, and box shadow.</li>
+            <li>I strictly reviewed the widths of all SVG elements and chart containers to ensure they are responsive or constrained within the main container's maximum width, successfully eliminating any horizontal scrollbars.</li>
+            <li>All original functionalities have been successfully preserved and are operational.</li>
+        </ul>
+    </div>
+
+    <div class="content-container">
+        <h2>1. API-driven Data Table (A1): Real-Time Singapore PSI Readings</h2>
+        <div id="psi-table-container">
+            <p class="loading" id="status-message">Loading PSI data...</p>
+            <table id="psi-readings-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Region</th>
+                        <th>Metric</th>
+                        <th>Value</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="content-container">
+        <h2>2. SVG Transformations (A2)</h2>
+        <div id="svg-table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>SVG Item</th>
+                        <th>Original</th>
+                        <th>Horizontal Flip</th>
+                        <th>Rotate 180°</th>
+                        <th>Vertical Squish (50%)</th>
+                        <th>Grayscale</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Left Arrow</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M70,30 L30,50 L70,70 L60,50 L70,30 Z" fill="#FF5733"/><path d="M30,50 L10,50 L10,60 L30,60 Z" fill="#FF5733"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M70,30 L30,50 L70,70 L60,50 L70,30 Z" fill="#FF5733"/><path d="M30,50 L10,50 L10,60 L30,60 Z" fill="#FF5733"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M70,30 L30,50 L70,70 L60,50 L70,30 Z" fill="#FF5733"/><path d="M30,50 L10,50 L10,60 L30,60 Z" fill="#FF5733"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M70,30 L30,50 L70,70 L60,50 L70,30 Z" fill="#FF5733"/><path d="M30,50 L10,50 L10,60 L30,60 Z" fill="#FF5733"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M70,30 L30,50 L70,70 L60,50 L70,30 Z" fill="#FF5733"/><path d="M30,50 L10,50 L10,60 L30,60 Z" fill="#FF5733"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Crooked Tree</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,90 L50,60 L47,60 L42,90 Z" fill="#8B4513"/><path d="M50,60 L30,50 L50,30 L70,40 Z" fill="#228B22"/><path d="M50,30 L35,20 L55,5 Z" fill="#228B22"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,90 L50,60 L47,60 L42,90 Z" fill="#8B4513"/><path d="M50,60 L30,50 L50,30 L70,40 Z" fill="#228B22"/><path d="M50,30 L35,20 L55,5 Z" fill="#228B22"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,90 L50,60 L47,60 L42,90 Z" fill="#8B4513"/><path d="M50,60 L30,50 L50,30 L70,40 Z" fill="#228B22"/><path d="M50,30 L35,20 L55,5 Z" fill="#228B22"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,90 L50,60 L47,60 L42,90 Z" fill="#8B4513"/><path d="M50,60 L30,50 L50,30 L70,40 Z" fill="#228B22"/><path d="M50,30 L35,20 L55,5 Z" fill="#228B22"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,90 L50,60 L47,60 L42,90 Z" fill="#8B4513"/><path d="M50,60 L30,50 L50,30 L70,40 Z" fill="#228B22"/><path d="M50,30 L35,20 L55,5 Z" fill="#228B22"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Bent Pipe</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,20 L20,60 L60,60 L60,80" stroke="#4169E1" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,20 L20,60 L60,60 L60,80" stroke="#4169E1" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,20 L20,60 L60,60 L60,80" stroke="#4169E1" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,20 L20,60 L60,60 L60,80" stroke="#4169E1" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,20 L20,60 L60,60 L60,80" stroke="#4169E1" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Right Shoe</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L80,60 L75,40 L30,40 L20,50 Z" fill="#2C3E50"/><path d="M75,40 L80,60 L65,65 L65,45 Z" fill="#34495E"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L80,60 L75,40 L30,40 L20,50 Z" fill="#2C3E50"/><path d="M75,40 L80,60 L65,65 L65,45 Z" fill="#34495E"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L80,60 L75,40 L30,40 L20,50 Z" fill="#2C3E50"/><path d="M75,40 L80,60 L65,65 L65,45 Z" fill="#34495E"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L80,60 L75,40 L30,40 L20,50 Z" fill="#2C3E50"/><path d="M75,40 L80,60 L65,65 L65,45 Z" fill="#34495E"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L80,60 L75,40 L30,40 L20,50 Z" fill="#2C3E50"/><path d="M75,40 L80,60 L65,65 L65,45 Z" fill="#34495E"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Asymmetric House</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L60,40 L30,40 Z" fill="#E74C3C"/><path d="M30,70 L50,70 L50,50 L30,50 Z" fill="#3498DB"/><path d="M60,40 L30,40 L45,20 Z" fill="#F39C12"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L60,40 L30,40 Z" fill="#E74C3C"/><path d="M30,70 L50,70 L50,50 L30,50 Z" fill="#3498DB"/><path d="M60,40 L30,40 L45,20 Z" fill="#F39C12"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L60,40 L30,40 Z" fill="#E74C3C"/><path d="M30,70 L50,70 L50,50 L30,50 Z" fill="#3498DB"/><path d="M60,40 L30,40 L45,20 Z" fill="#F39C12"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L60,40 L30,40 Z" fill="#E74C3C"/><path d="M30,70 L50,70 L50,50 L30,50 Z" fill="#3498DB"/><path d="M60,40 L30,40 L45,20 Z" fill="#F39C12"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20,70 L70,70 L60,40 L30,40 Z" fill="#E74C3C"/><path d="M30,70 L50,70 L50,50 L30,50 Z" fill="#3498DB"/><path d="M60,40 L30,40 L45,20 Z" fill="#F39C12"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>One-armed Robot</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#95A5A6"/><rect x="40" y="45" width="20" height="30" fill="#95A5A6"/><rect x="20" y="50" width="20" height="10" fill="#95A5A6"/><rect x="40" y="75" width="10" height="15" fill="#95A5A6"/><rect x="50" y="75" width="10" height="15" fill="#95A5A6"/><circle cx="45" cy="27" r="3" fill="#000"/><circle cx="55" cy="27" r="3" fill="#000"/><path d="M45,35 L55,35" stroke="#000" stroke-width="2"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#95A5A6"/><rect x="40" y="45" width="20" height="30" fill="#95A5A6"/><rect x="20" y="50" width="20" height="10" fill="#95A5A6"/><rect x="40" y="75" width="10" height="15" fill="#95A5A6"/><rect x="50" y="75" width="10" height="15" fill="#95A5A6"/><circle cx="45" cy="27" r="3" fill="#000"/><circle cx="55" cy="27" r="3" fill="#000"/><path d="M45,35 L55,35" stroke="#000" stroke-width="2"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#95A5A6"/><rect x="40" y="45" width="20" height="30" fill="#95A5A6"/><rect x="20" y="50" width="20" height="10" fill="#95A5A6"/><rect x="40" y="75" width="10" height="15" fill="#95A5A6"/><rect x="50" y="75" width="10" height="15" fill="#95A5A6"/><circle cx="45" cy="27" r="3" fill="#000"/><circle cx="55" cy="27" r="3" fill="#000"/><path d="M45,35 L55,35" stroke="#000" stroke-width="2"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#95A5A6"/><rect x="40" y="45" width="20" height="30" fill="#95A5A6"/><rect x="20" y="50" width="20" height="10" fill="#95A5A6"/><rect x="40" y="75" width="10" height="15" fill="#95A5A6"/><rect x="50" y="75" width="10" height="15" fill="#95A5A6"/><circle cx="45" cy="27" r="3" fill="#000"/><circle cx="55" cy="27" r="3" fill="#000"/><path d="M45,35 L55,35" stroke="#000" stroke-width="2"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#95A5A6"/><rect x="40" y="45" width="20" height="30" fill="#95A5A6"/><rect x="20" y="50" width="20" height="10" fill="#95A5A6"/><rect x="40" y="75" width="10" height="15" fill="#95A5A6"/><rect x="50" y="75" width="10" height="15" fill="#95A5A6"/><circle cx="45" cy="27" r="3" fill="#000"/><circle cx="55" cy="27" r="3" fill="#000"/><path d="M45,35 L55,35" stroke="#000" stroke-width="2"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Curved Sword</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M10,50 L70,30 Q80,35 85,45 L75,55 Q70,65 10,40 Z" fill="#C0C0C0"/><path d="M10,40 L10,60 L25,60 L25,40 Z" fill="#8B4513"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M10,50 L70,30 Q80,35 85,45 L75,55 Q70,65 10,40 Z" fill="#C0C0C0"/><path d="M10,40 L10,60 L25,60 L25,40 Z" fill="#8B4513"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M10,50 L70,30 Q80,35 85,45 L75,55 Q70,65 10,40 Z" fill="#C0C0C0"/><path d="M10,40 L10,60 L25,60 L25,40 Z" fill="#8B4513"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M10,50 L70,30 Q80,35 85,45 L75,55 Q70,65 10,40 Z" fill="#C0C0C0"/><path d="M10,40 L10,60 L25,60 L25,40 Z" fill="#8B4513"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M10,50 L70,30 Q80,35 85,45 L75,55 Q70,65 10,40 Z" fill="#C0C0C0"/><path d="M10,40 L10,60 L25,60 L25,40 Z" fill="#8B4513"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Leaning Tower</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,20 L70,15 L65,80 L25,85 Z" fill="#D7CCC8"/><path d="M35,30 L65,25 L63,35 L37,40 Z" fill="#BCAAA4"/><path d="M37,40 L63,35 L61,45 L39,50 Z" fill="#BCAAA4"/><path d="M39,50 L61,45 L59,55 L41,60 Z" fill="#BCAAA4"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,20 L70,15 L65,80 L25,85 Z" fill="#D7CCC8"/><path d="M35,30 L65,25 L63,35 L37,40 Z" fill="#BCAAA4"/><path d="M37,40 L63,35 L61,45 L39,50 Z" fill="#BCAAA4"/><path d="M39,50 L61,45 L59,55 L41,60 Z" fill="#BCAAA4"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,20 L70,15 L65,80 L25,85 Z" fill="#D7CCC8"/><path d="M35,30 L65,25 L63,35 L37,40 Z" fill="#BCAAA4"/><path d="M37,40 L63,35 L61,45 L39,50 Z" fill="#BCAAA4"/><path d="M39,50 L61,45 L59,55 L41,60 Z" fill="#BCAAA4"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,20 L70,15 L65,80 L25,85 Z" fill="#D7CCC8"/><path d="M35,30 L65,25 L63,35 L37,40 Z" fill="#BCAAA4"/><path d="M37,40 L63,35 L61,45 L39,50 Z" fill="#BCAAA4"/><path d="M39,50 L61,45 L59,55 L41,60 Z" fill="#BCAAA4"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,20 L70,15 L65,80 L25,85 Z" fill="#D7CCC8"/><path d="M35,30 L65,25 L63,35 L37,40 Z" fill="#BCAAA4"/><path d="M37,40 L63,35 L61,45 L39,50 Z" fill="#BCAAA4"/><path d="M39,50 L61,45 L59,55 L41,60 Z" fill="#BCAAA4"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Asymmetric Paintbrush</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,20 L55,20 L60,30 L40,30 Z" fill="#E74C3C"/><path d="M42,30 L58,30 L55,90 L45,90 Z" fill="#8B4513"/><path d="M55,30 L65,35 L70,45 L60,50 L55,45 Z" fill="#E74C3C"/><path d="M45,30 L35,35 L30,45 L40,50 L45,45 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,20 L55,20 L60,30 L40,30 Z" fill="#E74C3C"/><path d="M42,30 L58,30 L55,90 L45,90 Z" fill="#8B4513"/><path d="M55,30 L65,35 L70,45 L60,50 L55,45 Z" fill="#E74C3C"/><path d="M45,30 L35,35 L30,45 L40,50 L45,45 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,20 L55,20 L60,30 L40,30 Z" fill="#E74C3C"/><path d="M42,30 L58,30 L55,90 L45,90 Z" fill="#8B4513"/><path d="M55,30 L65,35 L70,45 L60,50 L55,45 Z" fill="#E74C3C"/><path d="M45,30 L35,35 L30,45 L40,50 L45,45 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,20 L55,20 L60,30 L40,30 Z" fill="#E74C3C"/><path d="M42,30 L58,30 L55,90 L45,90 Z" fill="#8B4513"/><path d="M55,30 L65,35 L70,45 L60,50 L55,45 Z" fill="#E74C3C"/><path d="M45,30 L35,35 L30,45 L40,50 L45,45 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M45,20 L55,20 L60,30 L40,30 Z" fill="#E74C3C"/><path d="M42,30 L58,30 L55,90 L45,90 Z" fill="#8B4513"/><path d="M55,30 L65,35 L70,45 L60,50 L55,45 Z" fill="#E74C3C"/><path d="M45,30 L35,35 L30,45 L40,50 L45,45 Z" fill="#3498DB"/></svg></td>
+                    </tr>
+                    <tr>
+                        <td>Lopsided Cloud</td>
+                        <td><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,50 C20,50 15,60 20,70 C20,80 30,85 40,80 C45,90 55,90 60,80 C70,85 80,80 80,70 C85,60 80,50 70,50 C70,40 60,35 50,40 C45,30 35,30 30,40 C25,40 20,45 20,50 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="flip-horizontal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,50 C20,50 15,60 20,70 C20,80 30,85 40,80 C45,90 55,90 60,80 C70,85 80,80 80,70 C85,60 80,50 70,50 C70,40 60,35 50,40 C45,30 35,30 30,40 C25,40 20,45 20,50 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,50 C20,50 15,60 20,70 C20,80 30,85 40,80 C45,90 55,90 60,80 C70,85 80,80 80,70 C85,60 80,50 70,50 C70,40 60,35 50,40 C45,30 35,30 30,40 C25,40 20,45 20,50 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="squish-vertical" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,50 C20,50 15,60 20,70 C20,80 30,85 40,80 C45,90 55,90 60,80 C70,85 80,80 80,70 C85,60 80,50 70,50 C70,40 60,35 50,40 C45,30 35,30 30,40 C25,40 20,45 20,50 Z" fill="#3498DB"/></svg></td>
+                        <td><svg class="grayscale" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30,50 C20,50 15,60 20,70 C20,80 30,85 40,80 C45,90 55,90 60,80 C70,85 80,80 80,70 C85,60 80,50 70,50 C70,40 60,35 50,40 C45,30 35,30 30,40 C25,40 20,45 20,50 Z" fill="#3498DB"/></svg></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="content-container">
+        <h2>3. Interactive Charts (A3)</h2>
+        <div class="chart-section">
+            <h2>Chart 1: Vector Field & Polygon</h2>
+            <div class="chart1-container">
+                <svg width="700" height="400" viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="700" height="400" fill="white" stroke="lightgray" stroke-width="1"/>
+                    <defs>
+                        <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
+                            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="lightgray" stroke-width="1"/>
+                        </pattern>
+                        <marker id="arrowHeadBlack" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="black" />
+                        </marker>
+                        <marker id="arrowHeadBlue" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#006699" />
+                        </marker>
+                    </defs>
+                    <rect width="700" height="400" fill="url(#grid)"/>
+                    <polyline points="200,300 300,100 500,100 400,300 200,300" fill="none" stroke="black" stroke-width="1.5"/>
+                    <line x1="300" y1="100" x2="400" y2="300" stroke="#006699" stroke-width="2" stroke-dasharray="5,5"/>
+                    <line x1="200" y1="300" x2="500" y2="100" stroke="#003366" stroke-width="2" stroke-dasharray="5,5"/>
+                    
+                    <line x1="300" y1="100" x2="500" y2="100" stroke="none" marker-end="url(#arrowHeadBlack)"/>
+                    <line x1="200" y1="300" x2="300" y2="100" stroke="none" marker-end="url(#arrowHeadBlack)"/> 
+                    <line x1="200" y1="300" x2="400" y2="300" stroke="none" marker-end="url(#arrowHeadBlack)"/> 
+                    <line x1="200" y1="300" x2="100" y2="300" stroke="none" marker-end="url(#arrowHeadBlack)"/> 
+                    <line x1="300" y1="100" x2="400" y2="300" stroke="none" marker-end="url(#arrowHeadBlue)"/> 
+                    <line x1="200" y1="300" x2="500" y2="100" stroke="none" marker-end="url(#arrowHeadBlue)"/> 
+
+                    <text x="520" y="115" class="vector-label"><tspan>e</tspan><tspan baseline-shift="sub" font-size="0.7em">1</tspan><tspan baseline-shift="super" font-size="0.7em" dx="-0.4em" dy="-0.1em">α</tspan></text>
+                    <text x="320" y="115" class="vector-label"><tspan>e</tspan><tspan baseline-shift="sub" font-size="0.7em">2</tspan><tspan baseline-shift="super" font-size="0.7em" dx="-0.4em" dy="-0.1em">α</tspan></text>
+                    <text x="410" y="325" class="vector-label"><tspan>e</tspan><tspan baseline-shift="sub" font-size="0.7em">1</tspan><tspan baseline-shift="super" font-size="0.7em" dx="-0.4em" dy="-0.1em">β</tspan></text>
+                    <text x="70" y="325" class="vector-label"><tspan>e</tspan><tspan baseline-shift="sub" font-size="0.7em">2</tspan><tspan baseline-shift="super" font-size="0.7em" dx="-0.4em" dy="-0.1em">β</tspan></text>
+                </svg>
+            </div>
+        </div>
+        <div class="chart-section">
+            <h2>Chart 3: Path Coverage & Interactivity</h2>
+            <svg class="chart3-svg" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                <rect width="500" height="500" fill="white" stroke="lightgray" stroke-width="1"/>
+                <defs>
+                    <pattern id="grid10x10" width="50" height="50" patternUnits="userSpaceOnUse">
+                        <path d="M 50 0 L 0 0 0 50" fill="none" stroke="lightgray" stroke-width="0.5"/>
+                    </pattern>
+                    <marker id="arrowHeadPath" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto" markerUnits="strokeWidth">
+                        <path d="M 0 0 L 8 4 L 0 8 Z" fill="black" />
+                    </marker>
+                </defs>
+                <rect width="500" height="500" fill="url(#grid10x10)"/>
+
+                <path d="M 250 100 L 270 100 L 270 120 L 240 140 L 220 180 L 180 250 L 150 320 L 140 380 L 180 430 L 250 450 L 320 440 L 350 400 L 380 350 L 400 300 L 450 250 L 470 200 L 450 180 L 400 170 L 350 160 L 300 150 L 280 120 L 250 100 Z"
+                    fill="#e0f7ff" stroke="none"
+                />
+                
+                <path
+                    d="M 250 100 L 200 150 M 200 150 L 180 200 M 180 200 L 150 250 M 150 250 L 130 300 M 130 300 L 150 350 M 150 350 L 200 400 M 200 400 L 250 380 M 250 380 L 300 350 M 300 350 L 350 300 M 350 300 L 380 250 M 380 250 L 400 200 M 400 200 L 350 180 M 350 180 L 300 170 M 300 170 L 350 190 M 350 190 L 380 210 M 380 210 L 400 230 M 400 230 L 430 220 M 430 220 L 450 230 M 450 230 L 430 240 M 430 240 L 400 250"
+                    fill="none" stroke="black" stroke-width="1.5" marker-mid="url(#arrowHeadPath)"
+                />
+                <polyline
+                    points="250,100 200,150 180,200 150,250 130,300 150,350 200,400 250,380 300,350 350,300 380,250 400,200 350,180 300,170 350,190 380,210 400,230 430,220 450,230 430,240 400,250"
+                    fill="none" stroke="black" stroke-width="1.5"
+                />
+
+                <rect id="rect-x" x="290" y="190" width="20" height="20" fill="#3a5a9c" stroke="black" stroke-width="0.5" class="hover-target"/>
+                <text x="315" y="210" class="chart3-label-text hover-trigger" data-target="rect-x" font-size="14"><tspan>X</tspan></text>
+
+                <rect id="rect-xp" x="400" y="220" width="20" height="20" fill="#cc3333" stroke="black" stroke-width="0.5" class="hover-target"/>
+                <text x="425" y="240" class="chart3-label-text hover-trigger" data-target="rect-xp" font-size="14"><tspan>X</tspan><tspan baseline-shift="super" font-size="0.7em" dx="-0.4em" dy="-0.1em">'</tspan></text>
+
+                <text x="300" y="80" class="chart3-label-text" font-size="14" font-style="normal">random start</text>
+                <text x="320" y="280" class="chart3-label-text" fill="#006699" transform="rotate(-30, 320, 280)" font-size="12">covered space</text>
+                <text x="340" y="320" class="chart3-label-text" fill="#666666" transform="rotate(-30, 340, 320)" font-size="12">no coverage</text>
+            </svg>
+        </div>
+        <div class="chart-section">
+            <h2>Chart 5: Multiple Plot Styles (Hover on shaded area/lines)</h2>
+            <div class="chart5-plots">
+                <svg width="350" height="300" viewBox="0 0 350 300" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="translate(50, 250)">
+                        <line x1="0" y1="0" x2="280" y2="0" stroke="black" stroke-width="2"/>
+                        <line x1="0" y1="0" x2="0" y2="-220" stroke="black" stroke-width="2"/>
+                        <polygon points="0 -220, -5 -210, 5 -210" fill="black"/>
+                        <polygon points="280 0, 270 -5, 270 5" fill="black"/>
+                        <text x="270" y="20" class="chart5-tick-label">1</text>
+                        <text x="-15" y="20" class="chart5-tick-label">0</text>
+                        <line x1="270" y1="0" x2="270" y2="5" stroke="black" stroke-width="1"/>
+                        <text x="40" y="20" class="chart5-axis-label">i/n</text>
+                        <text x="130" y="20" class="chart5-axis-label">(i + Δn)/n</text>
+                        <line x1="50" y1="0" x2="50" y2="5" stroke="black" stroke-width="1"/>
+                        <line x1="150" y1="0" x2="150" y2="5" stroke="black" stroke-width="1"/>
+                        <text x="-40" y="-45" class="chart5-low-high-label">(Low)</text>
+                        <text x="-60" y="-35" class="chart5-p-label">p<tspan baseline-shift="sub" font-size="0.7em">1</tspan></text>
+                        <line x1="0" y1="-50" x2="280" y2="-50" stroke="#4c004c" stroke-width="1" stroke-dasharray="3,3"/>
+                        <text x="-40" y="-145" class="chart5-low-high-label">(High)</text>
+                        <text x="-60" y="-135" class="chart5-p-label">p<tspan baseline-shift="sub" font-size="0.7em">2</tspan></text>
+                        <rect x="50" y="-150" width="100" height="100" fill="#4c004c" fill-opacity="0.2" stroke="#4c004c" stroke-width="1" stroke-dasharray="3,3" class="rect-hover-target"/>
+                        <rect x="200" y="-150" width="100" height="100" fill="none" stroke="#4c004c" stroke-width="2" stroke-dasharray="5,3" class="rect-hover-target"/>
+                        <line x1="155" y1="-100" x2="195" y2="-100" stroke="#4c004c" stroke-width="2"/>
+                        <polygon points="195 -100, 185 -105, 185 -95" fill="#4c004c"/>
+                    </g>
+                </svg>
+                <svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="translate(50, 250)">
+                        <line x1="0" y1="0" x2="220" y2="0" stroke="black" stroke-width="2"/>
+                        <line x1="0" y1="0" x2="0" y2="-220" stroke="black" stroke-width="2"/>
+                        <text x="0" y="20" class="chart5-tick-label">0</text>
+                        <text x="100" y="20" class="chart5-tick-label">0.5</text>
+                        <text x="200" y="20" class="chart5-tick-label">1</text>
+                        <line x1="100" y1="0" x2="100" y2="5" stroke="black" stroke-width="1"/>
+                        <line x1="200" y1="0" x2="200" y2="5" stroke="black" stroke-width="1"/>
+                        <text x="190" y="45" class="chart5-axis-label" font-style="normal">position</text>
+                        <text x="-25" y="-100" class="chart5-tick-label">20</text>
+                        <text x="-25" y="-200" class="chart5-tick-label">40</text>
+                        <line x1="-5" y1="-100" x2="5" y2="-100" stroke="black" stroke-width="1"/>
+                        <line x1="-5" y1="-200" x2="5" y2="-200" stroke="black" stroke-width="1"/>
+                        <path d="M 10 -215 C 80 -210, 150 -200, 210 -180" fill="none" stroke="#a0cc99" stroke-width="2" stroke-dasharray="5,5" class="path-hover-target"/>
+                        <path d="M 10 -175 C 80 -170, 150 -160, 210 -130" fill="none" stroke="#4c9a33" stroke-width="3" class="path-hover-target"/>
+                    </g>
+                </svg>
+            </div>
+        </div>
+        <div class="chart-section">
+            <h2>Chart 7: Venn Diagram (Hover on Text or Circles)</h2>
+            <svg width="700" height="450" viewBox="0 0 700 450" xmlns="http://www.w3.org/2000/svg">       
+                <circle id="delete-circle" cx="200" cy="270" r="150" fill="#a899c7" fill-opacity="0.65" class="venn-circle"/>  
+                <circle id="replace-circle" cx="380" cy="180" r="150" fill="#c7b8a8" fill-opacity="0.65" class="venn-circle"/>
+                <circle id="rewrite-circle" cx="550" cy="270" r="150" fill="#e8d789" fill-opacity="0.65" class="venn-circle"/>
+                
+                <text x="380" y="50" class="chart7-category-label venn-trigger" data-target-id="replace-circle">Replace</text>
+                <text x="50" y="280" class="chart7-category-label venn-trigger" text-anchor="start" data-target-id="delete-circle">Delete</text>
+                <text x="610" y="280" class="chart7-category-label venn-trigger" text-anchor="start" data-target-id="rewrite-circle">Rewrite</text>
+
+                <text x="130" y="320" class="chart7-area-label">I</text>
+                <text x="380" y="120" class="chart7-area-label">II</text>
+                <text x="590" y="320" class="chart7-area-label">III</text>
+                <text x="290" y="220" class="chart7-area-label">IV</text>
+                <text x="460" y="220" class="chart7-area-label">V</text>
+                <text x="380" y="330" class="chart7-area-label">VI</text>
+                <text x="390" y="270" class="chart7-area-label">VII</text>
+            </svg>
+        </div>
+        <div class="chart-section">
+            <h2>Chart 9: Grouped Bar Chart (Hover to highlight values)</h2>
+            <div class="chart-container">
+            <svg width="600" height="400" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">      
+                <g id="chart-area-a3" transform="translate(100, 50)">
+                    <rect x="0" y="0" width="400" height="300" fill="none" stroke="#888888" stroke-width="4"/>
+                    
+                    <text x="200" y="-10" class="chart-title">Cross Validation Accuracy (%)</text>
+                    <text x="-25" y="300" class="axis-label" text-anchor="end">0</text>         
+                    <line x1="0" y1="0" x2="-10" y2="0" stroke="#888888" stroke-width="4"/>
+                    <text x="-25" y="5" class="axis-label" text-anchor="end">100</text>
+            
+                    <g id="x-labels" transform="translate(0, 310)">
+                        <text x="66" y="0" class="axis-label" text-anchor="middle">BERT</text>
+                        <text x="200" y="0" class="axis-label" text-anchor="middle">RoBERTa</text>
+                        <text x="333" y="0" class="axis-label" text-anchor="middle">BART</text>
+                    </g>
+                    
+                
+                    <g class="bar-group" transform="translate(66, 300)">
+                        <rect x="-35" y="-223.2" width="40" height="223.2" fill="#e6c87a" stroke="#888888" stroke-width="2" class="bar-solid"/>
+                        <text x="-15" y="-235.2" class="value-label label-solid">74.4</text>
+                        <rect x="15" y="-194.4" width="40" height="194.4" fill="none" stroke="#e6c87a" stroke-width="2" stroke-dasharray="5, 3" class="bar-dashed" data-target-label=".label-dashed-bert"/>
+                        <text x="35" y="-206.4" class="value-label label-dashed label-dashed-bert">64.8</text>
+            
+                    </g>
+                    
+                    <g class="bar-group" transform="translate(200, 300)">
+                        <rect x="-35" y="-245.7" width="40" height="245.7" fill="#e6c87a" stroke="#888888" stroke-width="2" class="bar-solid"/>
+                        <text x="-15" y="-257.7" class="value-label label-solid">81.9</text>
+                        <rect x="15" y="-196.5" width="40" height="196.5" fill="none" stroke="#e6c87a" stroke-width="2" stroke-dasharray="5, 3" class="bar-dashed" data-target-label=".label-dashed-roberta"/>
+                        <text x="35" y="-208.5" class="value-label label-dashed label-dashed-roberta">65.5</text>
+                    </g>
+                    
+                    <g class="bar-group" transform="translate(333, 300)">
+                        <rect x="-35" y="-219.3" width="40" height="219.3" fill="#e6c87a" stroke="#888888" stroke-width="2" class="bar-solid"/>
+                
+                        <text x="-15" y="-231.3" class="value-label label-solid">73.1</text>
+                        <rect x="15" y="-190.5" width="40" height="190.5" fill="none" stroke="#e6c87a" stroke-width="2" stroke-dasharray="5, 3" class="bar-dashed" data-target-label=".label-dashed-bart"/>
+                        <text x="35" y="-202.5" class="value-label label-dashed label-dashed-bart">63.5</text>
+                    </g>
+                    
+                    <line x1="0" y1="0" x2="400" y2="0" stroke="#888888" stroke-width="4"/>
+                    <line x1="0" y1="0" x2="0" y2="300" stroke="#888888" stroke-width="4"/>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+
+    <div class="content-container">
+        <h2>4. Complex Grouped Bar Chart (A4): Model Performance Metrics</h2>
+        <p style="text-align: center; font-style: italic;">(Interaction: Select Dataset to filter; Hover for detail; Transition: Smooth bar update)</p>
+
+        <div class="controls">
+            <label for="dataset-select">Select Dataset:</label>
+            <select id="dataset-select"></select>
+        </div>
+        
+        <div class="chart-container" id="d3-chart-area">
+            <div id="chart-area-d3"></div>
+        </div>
+        <div class="tooltip" id="tooltip-container"></div>
+    </div>
+
+    <script>
+        const PSI_API_URI = 'https://api.data.gov.sg/v1/environment/psi';
+
+        function psiSnakeCaseToTitleCase(str) {
+            if (!str) return '';
+            return str
+                .split('_')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ');
+        }
+
+        async function fetchAndDisplayPsiData() {
+            const tbody = document.querySelector('#psi-readings-table tbody');
+            const table = document.getElementById('psi-readings-table');
+            const statusMessage = document.getElementById('status-message');
+
+            try {
+                const response = await fetch(PSI_API_URI);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                if (!data.items || data.items.length === 0 || !data.items[0].readings) {
+                    throw new Error("API response structure is unexpected or empty.");
+                }
+
+                const latestItem = data.items[0];
+                const readings = latestItem.readings;
+                const updateTimestamp = new Date(latestItem.update_timestamp).toLocaleString();
+
+                statusMessage.style.display = 'none';
+                table.style.display = 'table';
+                tbody.innerHTML = '';
+
+                for (const regionName in readings) {
+                    if (readings.hasOwnProperty(regionName)) {
+                        const regionMetrics = readings[regionName];
+                        for (const metricName in regionMetrics) {
+                            if (regionMetrics.hasOwnProperty(metricName)) {
+                                const value = regionMetrics[metricName];
+                                const row = tbody.insertRow();
+                                row.insertCell().textContent = psiSnakeCaseToTitleCase(regionName);
+                                row.insertCell().textContent = psiSnakeCaseToTitleCase(metricName);
+                                row.insertCell().textContent = value !== undefined ? value : 'N/A';
+                                row.insertCell().textContent = updateTimestamp;
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to fetch and process PSI data:", error);
+                statusMessage.classList.remove('loading');
+                statusMessage.classList.add('error');
+                statusMessage.textContent = `Error loading data: ${error.message}. Please check the console for details.`;
+                table.style.display = 'none';
+            }
+        }
+        
+        function setupChart3Interactions() {
+            document.querySelectorAll('.chart3-svg .hover-trigger').forEach(label => {
+                const targetId = label.getAttribute('data-target');
+                const targetElement = document.getElementById(targetId);
+
+                if (targetElement) {
+                    label.addEventListener('mouseenter', () => {
+                        targetElement.classList.add('hover-highlight');
+                    });
+                    label.addEventListener('mouseleave', () => {
+                        targetElement.classList.remove('hover-highlight');
+                    });
+                }
+            });
+
+            document.querySelectorAll('.chart-section svg .venn-trigger').forEach(trigger => {
+                const targetId = trigger.getAttribute('data-target-id');
+                const targetElement = document.getElementById(targetId);
+
+                if (targetElement) {
+                    trigger.addEventListener('mouseenter', () => {
+                        targetElement.classList.add('highlight-circle');
+                    });
+                    trigger.addEventListener('mouseleave', () => {
+                        targetElement.classList.remove('highlight-circle');
+                    });
+                }
+            });
+            
+            document.querySelectorAll('.bar-dashed').forEach(bar => {
+                const targetLabelSelector = bar.getAttribute('data-target-label');
+                if (!targetLabelSelector) return;
+                
+                const barGroup = bar.closest('.bar-group');
+                const targetLabel = barGroup ? barGroup.querySelector(targetLabelSelector) : null;
+                
+                if (targetLabel) {
+                    bar.addEventListener('mouseenter', () => {
+                        targetLabel.style.fill = '#cc3333';
+                        targetLabel.style.fontWeight = 'bold';
+                    });
+                    bar.addEventListener('mouseleave', () => {
+                        targetLabel.style.fill = ''; 
+                        targetLabel.style.fontWeight = 'normal';
+                    });
+                }
+            });
+        }
+
+
+        const D3_jsonString = `[
+            {"Approach":"ERM","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":81.03},
+            {"Approach":"DA","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":78.27},
+            {"Approach":"PGDT","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":64.35},
+            {"Approach":"TRADES","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":62.55},
+            {"Approach":"MART","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":63.68},
+            {"Approach":"RS","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":56.87},
+            {"Approach":"IBP","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":39.45},
+            {"Approach":"PRL","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":64.89},
+            {"Approach":"TandT","Dataset":"CIFAR100","Metric_Type":"Std Acc","Value":65.56},
+            {"Approach":"ERM","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":94.85},
+            {"Approach":"DA","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":94.21},
+            {"Approach":"PGDT","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":84.38},
+            {"Approach":"TRADES","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":80.42},
+            {"Approach":"MART","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":81.54},
+            {"Approach":"RS","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":89.45},
+            {"Approach":"IBP","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":48.4},
+            {"Approach":"PRL","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":93.82},
+            {"Approach":"TandT","Dataset":"CIFAR10","Metric_Type":"Std Acc","Value":94.23},
+            {"Approach":"ERM","Dataset":"SVHN","Metric_Type":"Std Acc","Value":94.44},
+            {"Approach":"DA","Dataset":"SVHN","Metric_Type":"Std Acc","Value":94.69},
+            {"Approach":"PGDT","Dataset":"SVHN","Metric_Type":"Std Acc","Value":91.19},
+            {"Approach":"TRADES","Dataset":"SVHN","Metric_Type":"Std Acc","Value":86.16},
+            {"Approach":"MART","Dataset":"SVHN","Metric_Type":"Std Acc","Value":90.2},
+            {"Approach":"RS","Dataset":"SVHN","Metric_Type":"Std Acc","Value":88.35},
+            {"Approach":"IBP","Dataset":"SVHN","Metric_Type":"Std Acc","Value":73.09},
+            {"Approach":"PRL","Dataset":"SVHN","Metric_Type":"Std Acc","Value":92.0},
+            {"Approach":"TandT","Dataset":"SVHN","Metric_Type":"Std Acc","Value":94.79},
+            {"Approach":"ERM","Dataset":"MNIST","Metric_Type":"Std Acc","Value":99.37},
+            {"Approach":"DA","Dataset":"MNIST","Metric_Type":"Std Acc","Value":99.42},
+            {"Approach":"PGDT","Dataset":"MNIST","Metric_Type":"Std Acc","Value":99.16},
+            {"Approach":"TRADES","Dataset":"MNIST","Metric_Type":"Std Acc","Value":99.1},
+            {"Approach":"MART","Dataset":"MNIST","Metric_Type":"Std Acc","Value":98.94},
+            {"Approach":"RS","Dataset":"MNIST","Metric_Type":"Std Acc","Value":97.16},
+            {"Approach":"IBP","Dataset":"MNIST","Metric_Type":"Std Acc","Value":97.78},
+            {"Approach":"PRL","Dataset":"MNIST","Metric_Type":"Std Acc","Value":99.32},
+            {"Approach":"TandT","Dataset":"MNIST","Metric_Type":"Std Acc","Value":99.32},
+            {"Approach":"ERM","Dataset":"CIFAR100","Metric_Type":"CRR","Value":9.28},
+            {"Approach":"DA","Dataset":"CIFAR100","Metric_Type":"CRR","Value":15.04},
+            {"Approach":"PGDT","Dataset":"CIFAR100","Metric_Type":"CRR","Value":57.07},
+            {"Approach":"TRADES","Dataset":"CIFAR100","Metric_Type":"CRR","Value":59.27},
+            {"Approach":"MART","Dataset":"CIFAR100","Metric_Type":"CRR","Value":58.79},
+            {"Approach":"RS","Dataset":"CIFAR100","Metric_Type":"CRR","Value":60.38},
+            {"Approach":"IBP","Dataset":"CIFAR100","Metric_Type":"CRR","Value":49.34},
+            {"Approach":"PRL","Dataset":"CIFAR100","Metric_Type":"CRR","Value":56.71},
+            {"Approach":"TandT","Dataset":"CIFAR100","Metric_Type":"CRR","Value":62.05},
+            {"Approach":"ERM","Dataset":"CIFAR10","Metric_Type":"CRR","Value":1.25},
+            {"Approach":"DA","Dataset":"CIFAR10","Metric_Type":"CRR","Value":81.08},
+            {"Approach":"PGDT","Dataset":"CIFAR10","Metric_Type":"CRR","Value":87.07},
+            {"Approach":"TRADES","Dataset":"CIFAR10","Metric_Type":"CRR","Value":88.54},
+            {"Approach":"MART","Dataset":"CIFAR10","Metric_Type":"CRR","Value":78.9},
+            {"Approach":"RS","Dataset":"CIFAR10","Metric_Type":"CRR","Value":90.0},
+            {"Approach":"IBP","Dataset":"CIFAR10","Metric_Type":"CRR","Value":54.7},
+            {"Approach":"PRL","Dataset":"CIFAR10","Metric_Type":"CRR","Value":90.71},
+            {"Approach":"TandT","Dataset":"CIFAR10","Metric_Type":"CRR","Value":95.08},
+            {"Approach":"ERM","Dataset":"SVHN","Metric_Type":"CRR","Value":52.72},
+            {"Approach":"DA","Dataset":"SVHN","Metric_Type":"CRR","Value":82.08},
+            {"Approach":"PGDT","Dataset":"SVHN","Metric_Type":"CRR","Value":87.89},
+            {"Approach":"TRADES","Dataset":"SVHN","Metric_Type":"CRR","Value":87.89},
+            {"Approach":"MART","Dataset":"SVHN","Metric_Type":"CRR","Value":85.23},
+            {"Approach":"RS","Dataset":"SVHN","Metric_Type":"CRR","Value":76.29},
+            {"Approach":"IBP","Dataset":"SVHN","Metric_Type":"CRR","Value":61.94},
+            {"Approach":"PRL","Dataset":"SVHN","Metric_Type":"CRR","Value":93.11},
+            {"Approach":"TandT","Dataset":"SVHN","Metric_Type":"CRR","Value":93.15},
+            {"Approach":"ERM","Dataset":"MNIST","Metric_Type":"CRR","Value":26.01},
+            {"Approach":"DA","Dataset":"MNIST","Metric_Type":"CRR","Value":85.23},
+            {"Approach":"PGDT","Dataset":"MNIST","Metric_Type":"CRR","Value":94.65},
+            {"Approach":"TRADES","Dataset":"MNIST","Metric_Type":"CRR","Value":94.76},
+            {"Approach":"MART","Dataset":"MNIST","Metric_Type":"CRR","Value":94.13},
+            {"Approach":"RS","Dataset":"MNIST","Metric_Type":"CRR","Value":87.15},
+            {"Approach":"IBP","Dataset":"MNIST","Metric_Type":"CRR","Value":89.18},
+            {"Approach":"PRL","Dataset":"MNIST","Metric_Type":"CRR","Value":96.03},
+            {"Approach":"TandT","Dataset":"MNIST","Metric_Type":"CRR","Value":97.8},
+            {"Approach":"ERM","Dataset":"CIFAR100","Metric_Type":"CRA","Value":4.52},
+            {"Approach":"DA","Dataset":"CIFAR100","Metric_Type":"CRA","Value":6.15},
+            {"Approach":"PGDT","Dataset":"CIFAR100","Metric_Type":"CRA","Value":32.93},
+            {"Approach":"TRADES","Dataset":"CIFAR100","Metric_Type":"CRA","Value":38.85},
+            {"Approach":"MART","Dataset":"CIFAR100","Metric_Type":"CRA","Value":49.37},
+            {"Approach":"RS","Dataset":"CIFAR100","Metric_Type":"CRA","Value":47.5},
+            {"Approach":"IBP","Dataset":"CIFAR100","Metric_Type":"CRA","Value":29.2},
+            {"Approach":"PRL","Dataset":"CIFAR100","Metric_Type":"CRA","Value":50.77},
+            {"Approach":"TandT","Dataset":"CIFAR100","Metric_Type":"CRA","Value":52.07},
+            {"Approach":"ERM","Dataset":"CIFAR10","Metric_Type":"CRA","Value":1.25},
+            {"Approach":"DA","Dataset":"CIFAR10","Metric_Type":"CRA","Value":76.07},
+            {"Approach":"PGDT","Dataset":"CIFAR10","Metric_Type":"CRA","Value":82.9},
+            {"Approach":"TRADES","Dataset":"CIFAR10","Metric_Type":"CRA","Value":78.8},
+            {"Approach":"MART","Dataset":"CIFAR10","Metric_Type":"CRA","Value":72.21},
+            {"Approach":"RS","Dataset":"CIFAR10","Metric_Type":"CRA","Value":87.98},
+            {"Approach":"IBP","Dataset":"CIFAR10","Metric_Type":"CRA","Value":40.0},
+            {"Approach":"PRL","Dataset":"CIFAR10","Metric_Type":"CRA","Value":90.63},
+            {"Approach":"TandT","Dataset":"CIFAR10","Metric_Type":"CRA","Value":91.75},
+            {"Approach":"ERM","Dataset":"SVHN","Metric_Type":"CRA","Value":51.04},
+            {"Approach":"DA","Dataset":"SVHN","Metric_Type":"CRA","Value":82.01},
+            {"Approach":"PGDT","Dataset":"SVHN","Metric_Type":"CRA","Value":86.68},
+            {"Approach":"TRADES","Dataset":"SVHN","Metric_Type":"CRA","Value":84.76},
+            {"Approach":"MART","Dataset":"SVHN","Metric_Type":"CRA","Value":78.82},
+            {"Approach":"RS","Dataset":"SVHN","Metric_Type":"CRA","Value":70.64},
+            {"Approach":"IBP","Dataset":"SVHN","Metric_Type":"CRA","Value":57.26},
+            {"Approach":"PRL","Dataset":"SVHN","Metric_Type":"CRA","Value":91.07},
+            {"Approach":"TandT","Dataset":"SVHN","Metric_Type":"CRA","Value":92.81},
+            {"Approach":"ERM","Dataset":"MNIST","Metric_Type":"CRA","Value":24.96},
+            {"Approach":"DA","Dataset":"MNIST","Metric_Type":"CRA","Value":84.12},
+            {"Approach":"PGDT","Dataset":"MNIST","Metric_Type":"CRA","Value":94.63},
+            {"Approach":"TRADES","Dataset":"MNIST","Metric_Type":"CRA","Value":94.61},
+            {"Approach":"MART","Dataset":"MNIST","Metric_Type":"CRA","Value":94.09},
+            {"Approach":"RS","Dataset":"MNIST","Metric_Type":"CRA","Value":86.29},
+            {"Approach":"IBP","Dataset":"MNIST","Metric_Type":"CRA","Value":88.51},
+            {"Approach":"PRL","Dataset":"MNIST","Metric_Type":"CRA","Value":95.01},
+            {"Approach":"TandT","Dataset":"MNIST","Metric_Type":"CRA","Value":96.8}
+        ]`;
+        const D3_fullData = JSON.parse(D3_jsonString);
+
+        function setupD3Chart() {
+            const margin = {top: 50, right: 120, bottom: 80, left: 60};
+            const width = 850 - margin.left - margin.right;
+            const height = 550 - margin.top - margin.bottom;
+
+            const svg = d3.select("#chart-area-d3")
+                .append("svg")
+                .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`) 
+                .attr("preserveAspectRatio", "xMidYMid meet")
+                .append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`);
+            
+            const tooltip = d3.select("#tooltip-container");
+
+            const approaches = Array.from(new Set(D3_fullData.map(d => d.Approach)));
+            const datasets = Array.from(new Set(D3_fullData.map(d => d.Dataset)));
+            const metrics = Array.from(new Set(D3_fullData.map(d => d.Metric_Type)));
+
+            const x0 = d3.scaleBand()
+                .domain(approaches)
+                .range([0, width])
+                .paddingInner(0.1);
+
+            const x1 = d3.scaleBand()
+                .domain(metrics)
+                .range([0, x0.bandwidth()])
+                .padding(0.05);
+
+            const y = d3.scaleLinear()
+                .domain([0, 100])
+                .range([height, 0]);
+
+            const colorScale = d3.scaleOrdinal()
+                .domain(metrics)
+                .range(d3.schemeCategory10);
+
+            svg.append("g")
+                .attr("class", "x axis")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(x0).tickSizeOuter(0))
+                .selectAll("text")
+                .attr("transform", "rotate(-45)")
+                .style("text-anchor", "end");
+
+            svg.append("text")
+                .attr("class", "axis-label")
+                .attr("x", width / 2)
+                .attr("y", height + margin.bottom - 10)
+                .style("text-anchor", "middle")
+                .text("Machine Learning Approach");
+
+            svg.append("g")
+                .attr("class", "y axis")
+                .call(d3.axisLeft(y).tickFormat(d => `${d}%`));
+
+            svg.append("text")
+                .attr("class", "axis-label")
+                .attr("transform", "rotate(-90)")
+                .attr("y", 0 - margin.left + 15)
+                .attr("x", 0 - (height / 2))
+                .style("text-anchor", "middle")
+                .text("Performance Value (%)");
+
+            const chartTitle = svg.append("text")
+                .attr("class", "chart-title")
+                .attr("x", width / 2)
+                .attr("y", -20)
+                .text("Performance Metrics by Approach (Dataset: CIFAR100)");
+
+            const legend = svg.append("g")
+                .attr("class", "legend")
+                .attr("transform", `translate(${width + 20}, 0)`);
+
+            metrics.forEach((d, i) => {
+                const legendRow = legend.append("g")
+                    .attr("transform", `translate(0, ${i * 20})`);
+
+                legendRow.append("rect")
+                    .attr("width", 10)
+                    .attr("height", 10)
+                    .attr("fill", colorScale(d));
+
+                legendRow.append("text")
+                    .attr("x", 15)
+                    .attr("y", 9)
+                    .attr("text-anchor", "start")
+                    .style("font-size", "12px")
+                    .text(d);
+            });
+
+            const select = d3.select("#dataset-select");
+            select.selectAll("option")
+                .data(datasets)
+                .enter()
+                .append("option")
+                .attr("value", d => d)
+                .text(d => d);
+            select.property("value", datasets[0]);
+
+            select.on("change", function(event) {
+                const newDataset = event.target.value;
+                drawChart(newDataset);
+            });
+
+            function drawChart(selectedDataset) {
+                const filteredData = D3_fullData.filter(d => d.Dataset === selectedDataset);
+                const nestedData = d3.group(filteredData, d => d.Approach);
+
+                chartTitle.text(`Performance Metrics by Approach (Dataset: ${selectedDataset})`);
+
+                const approachGroups = svg.selectAll(".approachGroup")
+                    .data(nestedData, d => d[0]);
+
+                approachGroups.exit().remove();
+                
+                const approachGroupsEnter = approachGroups.enter().append("g")
+                    .attr("class", "approachGroup")
+                    .attr("transform", ([key, values]) => `translate(${x0(key)}, 0)`);
+
+                const mergedApproachGroups = approachGroupsEnter.merge(approachGroups)
+                    .attr("transform", ([key, values]) => `translate(${x0(key)}, 0)`);
+
+                const bars = mergedApproachGroups.selectAll("rect")
+                    .data(([key, values]) => values, d => d.Metric_Type);
+
+                bars.exit().remove();
+
+                bars.enter().append("rect")
+                    .attr("x", d => x1(d.Metric_Type))
+                    .attr("width", x1.bandwidth())
+                    .attr("fill", d => colorScale(d.Metric_Type))
+                    .attr("y", y(0)) 
+                    .attr("height", 0)
+                    .merge(bars)
+                    .on("mouseover", D3_mouseover)
+                    .on("mouseout", D3_mouseout)
+                    .on("mousemove", D3_mousemove)
+                    .transition()
+                    .duration(1000)
+                    .delay((d, i) => i * 50)
+                    .attr("x", d => x1(d.Metric_Type))
+                    .attr("width", x1.bandwidth())
+                    .attr("y", d => y(d.Value))
+                    .attr("height", d => height - y(d.Value));
+            }
+            
+            const D3_mouseover = function(event, d) {
+                d3.select(this)
+                    .attr("stroke", "#000")
+                    .attr("stroke-width", 2)
+                    .attr("opacity", 0.8);
+                tooltip.transition()
+                    .duration(200)
+                    .style("opacity", 1);
+            };
+            
+            const D3_mousemove = function(event, d) {
+                tooltip.html(`
+                    <strong>Dataset:</strong> ${d.Dataset}<br>
+                    <strong>Approach:</strong> ${d.Approach}<br>
+                    <strong>Metric:</strong> ${d.Metric_Type}<br>
+                    <strong>Value:</strong> ${d.Value.toFixed(2)}%
+                `)
+                .style("left", (event.pageX + 15) + "px")
+                .style("top", (event.pageY - 30) + "px");
+            };
+
+            const D3_mouseout = function(event, d) {
+                d3.select(this)
+                    .attr("stroke", "none")
+                    .attr("opacity", 1);
+                tooltip.transition()
+                    .duration(500)
+                    .style("opacity", 0);
+            };
+
+            drawChart(datasets[0]);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchAndDisplayPsiData();
+            setupChart3Interactions();
+            setupD3Chart();
+        });
+    </script>
+</body>
+</html>
